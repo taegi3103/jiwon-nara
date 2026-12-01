@@ -697,7 +697,9 @@
                 .map(encodeURIComponent)
                 .join('/');
 
-            const result = await fetch(url);
+            const result = await fetch(url, {
+  cache: 'no-store'
+});
 
             if (!result.ok) return null;
 
