@@ -1,0 +1,8 @@
+{
+  "name": "jiwon-nara",
+  "private": true,
+  "dependencies": {
+    "marked": "15.0.12",
+    "sanitize-html": "2.17.0"
+  }
+}
