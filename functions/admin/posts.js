@@ -68,7 +68,10 @@ export async function onRequest(context) {
         ? `${API}/${encodeURIComponent(filename)}?ref=main`
         : `${API}?ref=main`;
 
-      const response = await fetch(endpoint, { headers });
+      const response = await fetch(endpoint, {
+  headers,
+  cache: 'no-store'
+});
 
       if (!response.ok) {
         return json({
