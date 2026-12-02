@@ -1,10 +1,11 @@
-export async function onRequestGet() {
+export async function onRequestGet({ env }) {
   const site = 'https://jiwonara.com';
 
   const response = await fetch(
     'https://api.github.com/repos/taegi3103/jiwon-nara/contents/posts?ref=main',
     {
       headers: {
+        'Authorization': `Bearer ${env.GITHUB_TOKEN}`,
         'User-Agent': 'jiwonara-sitemap',
         'Accept': 'application/vnd.github+json'
       }
