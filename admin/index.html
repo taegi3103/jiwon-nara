@@ -603,5 +603,5 @@ $('closeButton').onclick = () => {
 loadPosts();
 </script>
 
-</body>
+<section id="stats-summary" style="max-width:960px;margin:24px auto;padding:16px" hidden><h2>최근 30일 페이지 조회수</h2><p id="stats-total"></p><div id="stats-daily"></div></section><script>fetch('/admin/stats',{cache:'no-store'}).then(r=>r.json()).then(data=>{if(!data.enabled)return;document.getElementById('stats-summary').hidden=false;document.getElementById('stats-total').textContent='총 '+data.daily.reduce((sum,item)=>sum+Number(item.views),0)+'회 (순 방문자 수 아님)';for(const item of data.daily){const p=document.createElement('p');p.textContent=item.day+' · '+item.views+'회';document.getElementById('stats-daily').append(p);}}).catch(()=>{});</script></body>
 </html>
