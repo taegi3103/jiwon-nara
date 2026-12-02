@@ -12,7 +12,7 @@ export async function onRequestGet() {
   );
 
   if (!response.ok) {
-    return new Response('Sitemap unavailable', {
+    return new Response('GitHub API error: ' + response.status, {
       status: 503
     });
   }
