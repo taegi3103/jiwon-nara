@@ -204,7 +204,9 @@ textarea {
     <a class="logo" href="/">지원나라</a>
     <nav>
       <a href="/">블로그 보기</a>
-      <a href="/cdn-cgi/access/logout">로그아웃</a>
+      <form method="POST" action="/admin/logout">
+  <button type="submit">로그아웃</button>
+</form>
     </nav>
   </div>
 </header>
