@@ -87,7 +87,7 @@ export async function onRequestGet({ params, env }) {
   )?.[0] || '';
 
   const html = `<!DOCTYPE html>
-<html lang="ko">
+<html lang="ko" data-theme="light">
 <head>
 <link rel="icon" type="image/x-icon" href="/favicon.ico">
 <meta charset="UTF-8">
@@ -101,12 +101,14 @@ export async function onRequestGet({ params, env }) {
 <meta property="og:description" content="${description}">
 <meta property="og:url" content="${url}">
 ${image ? `<meta property="og:image" content="${image}">` : ''}
+<link rel="stylesheet" href="/css/pico.min.css">
 ${styles}
 </head>
 <body>
 <header>
   <div class="header-inner">
     <a class="brand" href="/">지원나라</a>
+    <p class="tagline">대한민국 정부 지원금과 복지정책을 한눈에</p>
   </div>
 </header>
 <main>
@@ -116,8 +118,38 @@ ${styles}
     <div class="post-date">${date}</div>
     ${image ? `<img class="article-image" src="${image}" alt="${title}">` : ''}
     <div class="article-body">${content}</div>
+    <div class="share-actions"><button type="button" class="outline" id="share-post">공유하기</button><button type="button" class="outline" id="copy-post">링크 복사</button></div>
+    <section class="related" id="related-posts" hidden><h2>관련 정책</h2></section>
   </article>
 </main>
+<footer class="site-footer"><strong>지원나라</strong><p>정부 공식기관이 아닌 정책 정보 제공 블로그입니다. 신청 전 공식 기관의 최신 안내를 확인하세요.</p><p>© 2026 지원나라 · <a href="/admin/">관리자 로그인</a></p></footer>
+<script>
+const copy = async button => { try { await navigator.clipboard.writeText(location.href); button.textContent = '링크 복사 완료'; } catch { button.textContent = '주소창에서 링크를 복사하세요'; } };
+document.getElementById('copy-post').onclick = event => copy(event.currentTarget);
+document.getElementById('share-post').onclick = async event => { const button = event.currentTarget; try { if (navigator.share) await navigator.share({title:document.title,url:location.href}); else await copy(button); } catch(error) { if(error.name !== 'AbortError') button.textContent = '공유할 수 없습니다'; } };
+for (const table of document.querySelectorAll('.article-body table')) { const wrapper = document.createElement('div'); wrapper.className = 'table-wrap'; table.before(wrapper); wrapper.append(table); }
+let applicationSection = false;
+for (const element of document.querySelector('.article-body').children) {
+  if (/^H[1-3]$/.test(element.tagName)) applicationSection = element.textContent.includes('공식 신청 바로가기');
+  for (const link of element.querySelectorAll('a')) { if (link.origin !== location.origin) { link.target = '_blank'; link.rel = 'noopener noreferrer'; } if (applicationSection && /(^|\\.)go\\.kr$/i.test(link.hostname)) link.classList.add('apply-link'); }
+}
+(async () => {
+ try {
+  const response = await fetch('/sitemap.xml');
+  if (!response.ok) return;
+  const xml = new DOMParser().parseFromString(await response.text(),'application/xml');
+  const urls = Array.from(xml.getElementsByTagName('loc')).map(node => node.textContent).filter(url => url.startsWith(location.origin + '/article/') && url !== location.origin + location.pathname).reverse().slice(0,3);
+  const section = document.getElementById('related-posts');
+  for (const url of urls) {
+   const response = await fetch(url); if (!response.ok) continue;
+   const doc = new DOMParser().parseFromString(await response.text(),'text/html');
+   const title = doc.querySelector('h1')?.textContent; if (!title) continue;
+   const link = document.createElement('a'); link.href = url; link.textContent = title; section.append(link);
+  }
+  if (section.querySelector('a')) section.hidden = false;
+ } catch {}
+})();
+</script>
 </body>
 </html>`;
 
