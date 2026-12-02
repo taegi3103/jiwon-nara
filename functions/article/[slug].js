@@ -89,6 +89,7 @@ export async function onRequestGet({ params, env }) {
   const html = `<!DOCTYPE html>
 <html lang="ko">
 <head>
+<link rel="icon" type="image/x-icon" href="/favicon.ico">
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>${title} | 지원나라</title>
