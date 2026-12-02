@@ -22,6 +22,7 @@ export async function onRequestGet({ env }) {
 
   const urls = [
     `${site}/`,
+    ...["about","privacy","contact","disclaimer"].map(page => `${site}/${page}/`),
     ...files
       .filter(file =>
         file.type === 'file' &&
