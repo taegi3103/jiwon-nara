@@ -1,119 +1,102 @@
-function decodeBase64Url(value) {
-  const base64 = value.replace(/-/g, '+').replace(/_/g, '/');
-  const padded = base64.padEnd(Math.ceil(base64.length / 4) * 4, '=');
-  return Uint8Array.from(atob(padded), c => c.charCodeAt(0));
-}
 
-function decodeJSON(value) {
-  return JSON.parse(
-    new TextDecoder().decode(decodeBase64Url(value))
-  );
-}
+const SITE = 'https://jiwonara.com';
+const encoder = new TextEncoder();
 
 export async function onRequest(context) {
   const { request, env, next } = context;
-
   const url = new URL(request.url);
 
-  if (url.hostname !== 'jiwonara.com') {
+  if (url.origin !== SITE) {
     return new Response('Forbidden', { status: 403 });
   }
 
-  const token = request.headers.get('Cf-Access-Jwt-Assertion');
-
-  if (!token) {
-    return new Response('Unauthorized', { status: 401 });
+  if (!['GET', 'HEAD'].includes(request.method)) {
+    if (request.headers.get('Origin') !== SITE) {
+      return new Response('Forbidden', { status: 403 });
+    }
   }
 
-  try {
-    const issuer = `https://${env.CF_ACCESS_TEAM_DOMAIN}`;
-    const audience = env.CF_ACCESS_AUD;
-
-    if (!env.CF_ACCESS_TEAM_DOMAIN || !audience) {
-      throw new Error('Missing authentication configuration');
-    }
-
-    const parts = token.split('.');
-
-    if (parts.length !== 3) {
-      throw new Error('Invalid token');
-    }
-
-    const [headerPart, payloadPart, signaturePart] = parts;
-
-    const header = decodeJSON(headerPart);
-    const payload = decodeJSON(payloadPart);
-
-    if (header.alg !== 'RS256' || !header.kid) {
-      throw new Error('Invalid algorithm');
-    }
-
-    const now = Math.floor(Date.now() / 1000);
-
-    if (
-      payload.iss !== issuer ||
-      !Array.isArray(payload.aud) ||
-      !payload.aud.includes(audience) ||
-      typeof payload.exp !== 'number' ||
-      payload.exp <= now ||
-      (payload.nbf && payload.nbf > now)
-    ) {
-      throw new Error('Invalid token claims');
-    }
-
-    const response = await fetch(
-      `${issuer}/cdn-cgi/access/certs`
-    );
-
-    if (!response.ok) {
-      throw new Error('Unable to retrieve public keys');
-    }
-
-    const { keys } = await response.json();
-
-    const jwk = keys.find(key => key.kid === header.kid);
-
-    if (!jwk) {
-      throw new Error('Unknown signing key');
-    }
-
-    const publicKey = await crypto.subtle.importKey(
-      'jwk',
-      jwk,
-      {
-        name: 'RSASSA-PKCS1-v1_5',
-        hash: 'SHA-256'
-      },
-      false,
-      ['verify']
-    );
-
-    const valid = await crypto.subtle.verify(
-      'RSASSA-PKCS1-v1_5',
-      publicKey,
-      decodeBase64Url(signaturePart),
-      new TextEncoder().encode(
-        `${headerPart}.${payloadPart}`
-      )
-    );
-
-    if (!valid || !payload.email) {
-      throw new Error('Invalid authentication');
-    }
-
-    if (!['GET', 'HEAD'].includes(request.method)) {
-      if (request.headers.get('Origin') !== 'https://jiwonara.com') {
-        return new Response('Forbidden', { status: 403 });
-      }
-    }
-
-    context.data.email = payload.email;
-
-  } catch {
-    return new Response('Unauthorized', {
-      status: 401
+  if (!env.ADMIN_PASSWORD || !env.ADMIN_SESSION_SECRET) {
+    return new Response('Authentication configuration error', {
+      status: 500
     });
   }
+
+  if (url.pathname === '/admin/login') {
+    return next();
+  }
+
+  const cookie = request.headers.get('Cookie') || '';
+
+  const token = cookie
+    .split(';')
+    .map(value => value.trim())
+    .find(value => value.startsWith('admin_session='))
+    ?.slice('admin_session='.length);
+
+  let valid = false;
+
+  if (token) {
+    try {
+      const [expires, nonce, signature, ...rest] =
+        token.split('.');
+
+      const now = Math.floor(Date.now() / 1000);
+
+      if (
+        rest.length === 0 &&
+        /^\d+$/.test(expires) &&
+        Number(expires) > now &&
+        Number(expires) <= now + 86400 &&
+        /^[a-f0-9-]{36}$/.test(nonce) &&
+        /^[a-f0-9]{64}$/.test(signature)
+      ) {
+        const key = await crypto.subtle.importKey(
+          'raw',
+          encoder.encode(env.ADMIN_SESSION_SECRET),
+          { name: 'HMAC', hash: 'SHA-256' },
+          false,
+          ['verify']
+        );
+
+        const bytes = Uint8Array.from(
+          signature.match(/.{2}/g),
+          value => parseInt(value, 16)
+        );
+
+        valid = await crypto.subtle.verify(
+          'HMAC',
+          key,
+          bytes,
+          encoder.encode(`${expires}.${nonce}`)
+        );
+      }
+    } catch {
+      valid = false;
+    }
+  }
+
+  if (!valid) {
+    if (url.pathname === '/admin/posts') {
+      return Response.json(
+        { error: '로그인이 필요합니다.' },
+        {
+          status: 401,
+          headers: { 'Cache-Control': 'no-store' }
+        }
+      );
+    }
+
+    return new Response(null, {
+      status: 303,
+      headers: {
+        'Location': '/admin/login',
+        'Cache-Control': 'no-store'
+      }
+    });
+  }
+
+  context.data.email = 'admin';
 
   const response = await next();
   const headers = new Headers(response.headers);
