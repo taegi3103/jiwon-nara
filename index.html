@@ -411,6 +411,34 @@
     text-align: center;
   }
 }
+  
+    :root[data-theme="light"] { --pico-primary:#087ea4; --pico-primary-background:#087ea4; --pico-font-size:100%; }
+    body { background:#f6f8fa; }
+    header { background:#fff; }
+    .brand { display:inline-block; }
+    .tagline { margin:4px 0 0; color:#64748b; font-size:14px; }
+    .blog-tools { margin-bottom:24px; }
+    .categories { display:flex; flex-wrap:wrap; gap:8px; margin:0 0 18px; }
+    .categories button,.pagination button { width:auto; margin:0; padding:8px 14px; font-size:14px; min-height:44px; }
+    .blog-tools input { margin:0; background:#fff; }
+    .post-card,.article { background:#fff; border:1px solid #e2e8f0; border-radius:12px; box-shadow:none; padding:24px; margin:0 0 16px; }
+    .article { margin-inline:auto; }
+    .post-card { grid-template-columns:240px minmax(0,1fr); }
+    .post-card p { margin-bottom:0; }
+    .section-heading { font-size:22px; margin:0 0 16px; }
+    .pagination { display:flex; justify-content:center; align-items:center; gap:12px; margin:24px 0; }
+    .site-footer { border-top:1px solid #e2e8f0; background:#fff; text-align:center; padding:30px 20px 80px; font-size:14px; color:#64748b; }
+    .site-footer p { margin:8px 0; font-size:14px; }
+    .site-footer a { margin:0 8px; }
+    .share-actions { display:flex; flex-wrap:wrap; gap:10px; margin:24px 0; }
+    .share-actions button { width:auto; margin:0; min-height:44px; }
+    .related { border-top:1px solid #e2e8f0; padding-top:20px; }
+    .related a { display:block; padding:8px 0; }
+    .article-body { min-width:0; overflow-wrap:anywhere; }
+    .article-body table { display:block; overflow-x:auto; }
+    @media(max-width:1024px){ .post-card {grid-template-columns:32% minmax(0,1fr);} }
+    @media(max-width:650px){ .post-card {grid-template-columns:minmax(0,1fr);padding:16px;} .article {padding:16px 16px 80px;} .categories {gap:6px;} .categories button {padding:7px 10px;} }
+
   </style>
 
   <script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js"></script>
@@ -422,15 +450,17 @@
   <header>
     <div class="header-inner">
       <a class="brand" href="#">지원나라</a>
-<a href="/admin/" style="float:right; font-size:14px; color:#737373; text-decoration:none; margin-top:10px;">관리자 로그인</a>
+<p class="tagline">대한민국 정부 지원금과 복지정책을 한눈에</p>
     </div>
   </header>
 
   <main>
+    <section id="blog-tools" class="blog-tools" hidden><div id="categories" class="categories" aria-label="정책 분류"></div><input id="policy-search" type="search" placeholder="지원금 및 정책 검색" aria-label="지원금 및 정책 검색"></section>
     <div id="post-feed" aria-live="polite">
       <p class="status">게시글을 불러오는 중입니다.</p>
     </div>
   </main>
+  <footer class="site-footer"><strong>지원나라</strong><p>정부 공식기관이 아닌 정책 정보 제공 블로그입니다. 신청 전 공식 기관의 최신 안내를 확인하세요.</p><p>© 2026 지원나라 · <a href="/admin/">관리자 로그인</a></p></footer>
 
   <script>
     const repository = 'taegi3103/jiwon-nara';
@@ -438,6 +468,14 @@
     const feed = document.getElementById('post-feed');
 
     let posts = [];
+    let category = '전체';
+    let page = 1;
+    const pageSize = 10;
+    const tools = document.getElementById('blog-tools');
+    const search = document.getElementById('policy-search');
+    const categories = document.getElementById('categories');
+    const getCategory = post => frontmatter(post.markdown, 'category') || '기타';
+    search.addEventListener('input', () => { page = 1; showList(); });
 
     function createElement(tag, text, className) {
       const element = document.createElement(tag);
@@ -544,7 +582,7 @@
     }
 
     function postLink(post) {
-      return '#post=' + encodeURIComponent(post.name);
+      return '/article/' + encodeURIComponent(post.name.replace(/\.md$/, ''));
     }
 
     function showList() {
@@ -552,11 +590,25 @@
 
       feed.replaceChildren();
 
-      if (!posts.length) {
+      tools.hidden = false;
+      categories.replaceChildren();
+      for (const name of [...new Set(['전체','복지','청년','주거','소상공인','교육',...posts.map(getCategory)])]) {
+        const button = createElement('button', name, name === category ? '' : 'outline');
+        button.type = 'button';
+        button.setAttribute('aria-pressed', String(name === category));
+        button.onclick = () => { category = name; page = 1; showList(); };
+        categories.append(button);
+      }
+      const query = search.value.trim().toLowerCase();
+      const filtered = posts.filter(post => (category === '전체' || getCategory(post) === category) && (getTitle(post) + ' ' + getDescription(post) + ' ' + getCategory(post)).toLowerCase().includes(query));
+      const totalPages = Math.max(1, Math.ceil(filtered.length / pageSize));
+      page = Math.min(page, totalPages);
+      feed.append(createElement('h1', category === '전체' ? '최신 지원정책' : category + ' 지원정책', 'section-heading'));
+      if (!filtered.length) {
         feed.append(
           createElement(
             'p',
-            '등록된 게시글이 없습니다.',
+            '해당하는 게시글이 없습니다.',
             'status'
           )
         );
@@ -564,7 +616,7 @@
         return;
       }
 
-      for (const post of posts) {
+      for (const post of filtered.slice((page - 1) * pageSize, page * pageSize)) {
         const card = createElement(
           'article',
           undefined,
@@ -581,7 +633,7 @@
 
         const date = createElement(
           'div',
-          getDate(post),
+          getCategory(post) + ' · ' + getDate(post),
           'post-date'
         );
 
@@ -608,6 +660,17 @@
         content.append(date, title, description);
         card.append(imageLink, content);
         feed.append(card);
+      }
+      if (totalPages > 1) {
+        const pagination = createElement('div', undefined, 'pagination');
+        for (const [label, offset] of [['이전', -1], ['다음', 1]]) {
+          if (offset === 1) pagination.append(createElement('span', page + ' / ' + totalPages));
+          const button = createElement('button', label, 'outline');
+          button.disabled = page + offset < 1 || page + offset > totalPages;
+          button.onclick = () => { page += offset; showList(); window.scrollTo(0, 0); };
+          pagination.append(button);
+        }
+        feed.append(pagination);
       }
     }
 
@@ -669,6 +732,7 @@
     }
 
     function showArticle(post) {
+      tools.hidden = true;
       feed.replaceChildren();
 
       document.title = getTitle(post) + ' | 지원나라';
@@ -727,6 +791,23 @@
         content
       );
 
+      const actions = createElement('div', undefined, 'share-actions');
+      const share = createElement('button', '공유하기', 'outline');
+      share.onclick = async () => {
+        const url = new URL(postLink(post), location.origin).href;
+        try {
+          if (navigator.share) await navigator.share({title:getTitle(post),url});
+          else { await navigator.clipboard.writeText(url); share.textContent = '링크 복사 완료'; }
+        } catch (error) { if (error.name !== 'AbortError') share.textContent = '공유할 수 없습니다'; }
+      };
+      actions.append(share);
+      article.append(actions);
+      const related = createElement('section', undefined, 'related');
+      related.append(createElement('h2','관련 정책'));
+      for (const item of posts.filter(item => item !== post).sort((a,b) => Number(getCategory(b) === getCategory(post)) - Number(getCategory(a) === getCategory(post))).slice(0,3)) {
+        const link = createElement('a',getTitle(item)); link.href = postLink(item); related.append(link);
+      }
+      if (related.children.length > 1) article.append(related);
       feed.append(article);
     }
 
@@ -794,7 +875,7 @@
               + file.path
                 .split('/')
                 .map(encodeURIComponent)
-                .join('/');
+                .join('/') + '?v=' + encodeURIComponent(file.sha);
 
             const result = await fetch(url, {
   cache: 'no-store'
