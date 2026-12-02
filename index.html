@@ -324,6 +324,92 @@
         padding: 10px;
       }
     }
+    /* 아이패드 최적화 */
+@media (min-width: 651px) and (max-width: 1024px) {
+  main {
+    padding: 24px 28px 90px;
+  }
+
+  .post-card {
+    grid-template-columns: 32% minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .article-title {
+    font-size: 32px;
+  }
+}
+
+/* 아이폰 및 아이패드 공통 */
+@media (max-width: 1024px) {
+  .back-link {
+    top: auto;
+    bottom: calc(16px + env(safe-area-inset-bottom, 0px));
+    left: calc(16px + env(safe-area-inset-left, 0px));
+    margin: 0;
+    min-height: 44px;
+    display: inline-flex;
+    align-items: center;
+    font-size: 15px;
+  }
+
+  .article {
+    padding-bottom: 80px;
+    min-width: 0;
+  }
+
+  .article-body a.apply-link {
+    min-height: 44px;
+    max-width: 100%;
+  }
+
+  .table-wrap {
+    max-width: 100%;
+    overflow-x: auto;
+  }
+}
+
+/* 아이폰 최적화 */
+@media (max-width: 650px) {
+  main {
+    padding: 16px 16px 90px;
+  }
+
+  .header-inner {
+    padding: 16px;
+  }
+
+  .post-card {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .article-title {
+    font-size: 26px;
+    line-height: 1.45;
+  }
+
+  .article-body {
+    font-size: 17px;
+    line-height: 1.85;
+  }
+
+  .article-image {
+    margin: 20px 0 28px;
+  }
+
+  .article-body h2 {
+    font-size: 23px;
+  }
+
+  .article-body h3 {
+    font-size: 20px;
+  }
+
+  .article-body a.apply-link {
+    display: block;
+    text-align: center;
+  }
+}
   </style>
 
   <script src="https://cdn.jsdelivr.net/npm/marked@15.0.12/marked.min.js"></script>
