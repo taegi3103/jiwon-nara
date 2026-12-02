@@ -155,6 +155,7 @@ for (const element of document.querySelector('.article-body').children) {
  } catch {}
 })();
 </script>
+<script src="/js/blog-stats.js" defer></script>
 </body>
 </html>`;
 
