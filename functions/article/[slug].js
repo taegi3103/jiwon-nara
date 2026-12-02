@@ -96,6 +96,9 @@ export async function onRequestGet({ params, env }) {
 <meta name="description" content="${description}">
 <meta name="robots" content="index, follow">
 <link rel="canonical" href="${url}">
+<meta property="og:site_name" content="지원나라">
+<meta name="twitter:card" content="summary_large_image">
+${date ? `<meta property="article:published_time" content="${date}">` : ''}
 <meta property="og:type" content="article">
 <meta property="og:title" content="${title}">
 <meta property="og:description" content="${description}">
@@ -118,11 +121,13 @@ ${styles}
     <div class="post-date">${date}</div>
     ${image ? `<img class="article-image" src="${image}" alt="${title}">` : ''}
     <div class="article-body">${content}</div>
+    <p class="post-date">이 글은 참고 정보입니다. 신청 전 담당 기관의 최신 안내를 확인하세요. <a href="/disclaimer/">정책 정보 이용 안내</a></p>
+    <div id="ad-article" hidden aria-label="광고"></div>
     <div class="share-actions"><button type="button" class="outline" id="share-post">공유하기</button><button type="button" class="outline" id="copy-post">링크 복사</button></div>
     <section class="related" id="related-posts" hidden><h2>관련 정책</h2></section>
   </article>
 </main>
-<footer class="site-footer"><strong>지원나라</strong><p>정부 공식기관이 아닌 정책 정보 제공 블로그입니다. 신청 전 공식 기관의 최신 안내를 확인하세요.</p><p>© 2026 지원나라 · <a href="/admin/">관리자 로그인</a></p></footer>
+<footer class="site-footer"><strong>지원나라</strong><p><a href="/about/">사이트 소개</a> · <a href="/privacy/">개인정보처리방침</a> · <a href="/contact/">문의하기</a> · <a href="/disclaimer/">정책 정보 이용 안내</a></p><p>정부 공식기관이 아닌 정책 정보 제공 블로그입니다. 신청 전 공식 기관의 최신 안내를 확인하세요.</p><p>© 2026 지원나라 · <a href="/admin/">관리자 로그인</a></p></footer>
 <script>
 const copy = async button => { try { await navigator.clipboard.writeText(location.href); button.textContent = '링크 복사 완료'; } catch { button.textContent = '주소창에서 링크를 복사하세요'; } };
 document.getElementById('copy-post').onclick = event => copy(event.currentTarget);
