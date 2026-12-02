@@ -462,6 +462,7 @@
 
   <main>
     <section id="blog-tools" class="blog-tools" hidden><div id="categories" class="categories" aria-label="정책 분류"></div><input id="policy-search" type="search" placeholder="지원금 및 정책 검색" aria-label="지원금 및 정책 검색"></section>
+    <section id="popular-posts" hidden aria-label="최근 30일 인기 게시글"><h2 class="section-heading">인기 지원정책</h2><ol></ol></section>
     <div id="ad-home" hidden aria-label="광고"></div>
     <div id="post-feed" aria-live="polite">
       <p class="status">게시글을 불러오는 중입니다.</p>
@@ -740,6 +741,7 @@
 
     function showArticle(post) {
       tools.hidden = true;
+      document.getElementById("popular-posts").hidden = true;
       feed.replaceChildren();
 
       document.title = getTitle(post) + ' | 지원나라';
@@ -909,6 +911,7 @@
           );
 
         renderPage();
+        fetch("/api/views").then(r => r.json()).then(data => { const section = document.getElementById("popular-posts"); const list = section.querySelector("ol"); for (const item of (data.posts || []).slice(0,5)) { const post = posts.find(p => p.name === item.slug + ".md"); if (!post) continue; const li = createElement("li"); const link = createElement("a",getTitle(post)); link.href = postLink(post); li.append(link); list.append(li); } section.hidden = !list.children.length || location.hash.startsWith("#post="); }).catch(()=>{});
 
       } catch (error) {
         console.error(error);
@@ -931,5 +934,6 @@
     loadPosts();
   </script>
 
+<script src="/js/blog-stats.js" defer></script>
 </body>
 </html>
